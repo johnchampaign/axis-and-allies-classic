@@ -1079,13 +1079,15 @@ function BattlePanel({
             const n = counts[k] ?? 0;
             const set = (v: number) => setCounts({ ...counts, [k]: Math.max(0, Math.min(g.ids.length, v)) });
             return (
-              <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '3px 0' }}>
-                <span style={{ minWidth: 170 }}>{UNIT_NAME[g.type]} ({POWER_NAME[g.owner]}) ×{g.ids.length}</span>
-                <button style={btn} onClick={() => set(0)}>none</button>
-                <button style={btn} onClick={() => set(n - 1)}>−</button>
-                <b style={{ minWidth: 22, textAlign: 'center' }}>{n}</b>
-                <button style={btn} onClick={() => set(n + 1)}>+</button>
-                <button style={btn} onClick={() => set(g.ids.length)}>all</button>
+              <div key={k} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, margin: '3px 0' }}>
+                <span style={{ minWidth: 170, flex: '1 1 auto' }}>{UNIT_NAME[g.type]} ({POWER_NAME[g.owner]}) ×{g.ids.length}</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '0 0 auto' }}>
+                  <button style={btn} onClick={() => set(0)}>none</button>
+                  <button style={btn} onClick={() => set(n - 1)}>−</button>
+                  <b style={{ minWidth: 22, textAlign: 'center' }}>{n}</b>
+                  <button style={btn} onClick={() => set(n + 1)}>+</button>
+                  <button style={btn} onClick={() => set(g.ids.length)}>all</button>
+                </span>
               </div>
             );
           })}

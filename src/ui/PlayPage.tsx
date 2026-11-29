@@ -18,6 +18,36 @@ import { POWER_COLOR, POWER_NAME, UNIT_NAME } from './theme';
 
 declare const __DBF_BUILD_ID__: string;
 
+/** Below this width the board and the control column stack instead of sitting
+ *  side by side. The split is 65/35, so on a 375px phone the controls get about
+ *  130px — enough to wrap "Super Submarines" one word per line and squeeze the
+ *  End-phase button to a sliver — while the world map is handed a thumbnail
+ *  roughly 160px across, which is not a board anyone can play on. Live report
+ *  30zgj6xkh56dierw was a single character, 卡 ("stuck"/"laggy"), from a Huawei
+ *  tablet; there was nothing wrong with the game state behind it, and this is
+ *  what the page looked like. 900px keeps every real desktop and landscape
+ *  tablet on the two-column layout it was designed for. */
+const STACK_BELOW = 900;
+
+function useStacked(): boolean {
+  const q = `(max-width: ${STACK_BELOW - 1}px)`;
+  const [stacked, setStacked] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const on = () => setStacked(m.matches);
+    on(); // the width can change between first render and this effect
+    // Both: `change` is the precise one, `resize` is the one that reliably
+    // survives a phone rotating or its address bar collapsing.
+    m.addEventListener('change', on);
+    window.addEventListener('resize', on);
+    return () => {
+      m.removeEventListener('change', on);
+      window.removeEventListener('resize', on);
+    };
+  }, [q]);
+  return stacked;
+}
+
 export function PlayPage({ gameId, token: initialToken }: { gameId: string; token: string }) {
   // A hub-lobby link for a player holding several powers carries
   // #seats=power:token,… — add them to this browser's wallet (once, on load).
@@ -27,6 +57,7 @@ export function PlayPage({ gameId, token: initialToken }: { gameId: string; toke
     return null;
   });
   const wallet = savedTokens(gameId); // hotseat / multi-power: all tokens this browser holds
+  const stacked = useStacked();
   const [token, setToken] = useState(initialToken);
   // Ranked identity (anon or signed-in). Kept in a ref so each move carries it
   // to the server (per-move attribution — robust + race-free).
@@ -111,9 +142,12 @@ export function PlayPage({ gameId, token: initialToken }: { gameId: string; toke
     <div style={{ padding: '0 12px' }}>
       <SignInBar leaderboardHref="https://games-hub-5vo.pages.dev/leaderboard?game=axis-and-allies" />
     </div>
-    <div style={{ display: 'flex', gap: 12, padding: 12, alignItems: 'flex-start' }}>
+    <div style={{
+      display: 'flex', flexDirection: stacked ? 'column' : 'row',
+      gap: 12, padding: 12, alignItems: 'flex-start',
+    }}>
       <UpdateBanner currentBuild={__DBF_BUILD_ID__} />
-      <div style={{ flex: '1 1 65%', minWidth: 0 }}>
+      <div style={{ flex: stacked ? '0 0 auto' : '1 1 65%', width: stacked ? '100%' : undefined, minWidth: 0 }}>
         <Header view={view} you={you} wallet={wallet} token={token} setToken={setToken} />
         <div style={{ overflow: zoom > 1 ? 'auto' : 'hidden', maxHeight: '78vh', borderRadius: 8 }}>
           <div style={{ width: `${zoom * 100}%` }}>
@@ -195,7 +229,11 @@ export function PlayPage({ gameId, token: initialToken }: { gameId: string; toke
         )}
         <Log view={view} />
       </div>
-      <div style={{ flex: '1 1 35%', maxWidth: 460, minWidth: 0 }}>
+      <div style={{
+        flex: stacked ? '0 0 auto' : '1 1 35%',
+        width: stacked ? '100%' : undefined,
+        maxWidth: stacked ? 'none' : 460, minWidth: 0,
+      }}>
         <ActionPanel
           view={view}
           you={you}
@@ -371,16 +409,18 @@ function UnitPicker({
         const perCargo = Number(key.split('|')[1] ?? 0);
         const picked = list.filter((u) => selectedUnits.includes(u.id)).length;
         return (
-          <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '4px 0' }}>
-            <span style={{ minWidth: 150 }}>
+          <div key={key} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, margin: '4px 0' }}>
+            <span style={{ minWidth: 150, flex: '1 1 auto' }}>
               <span style={{ color: POWER_COLOR[you] }}>■</span> {UNIT_NAME[type]} ×{list.length}
               {perCargo > 0 ? ` (${perCargo} aboard)` : (type === 'transport' ? ' (empty)' : '')}
             </span>
-            <button style={sBtn} onClick={() => setCount(key, 0)}>none</button>
-            <button style={sBtn} onClick={() => setCount(key, Math.max(0, picked - 1))}>−</button>
-            <b style={{ minWidth: 22, textAlign: 'center' }}>{picked}</b>
-            <button style={sBtn} onClick={() => setCount(key, Math.min(list.length, picked + 1))}>+</button>
-            <button style={sBtn} onClick={() => setCount(key, list.length)}>all</button>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '0 0 auto' }}>
+              <button style={sBtn} onClick={() => setCount(key, 0)}>none</button>
+              <button style={sBtn} onClick={() => setCount(key, Math.max(0, picked - 1))}>−</button>
+              <b style={{ minWidth: 22, textAlign: 'center' }}>{picked}</b>
+              <button style={sBtn} onClick={() => setCount(key, Math.min(list.length, picked + 1))}>+</button>
+              <button style={sBtn} onClick={() => setCount(key, list.length)}>all</button>
+            </span>
           </div>
         );
       })}
