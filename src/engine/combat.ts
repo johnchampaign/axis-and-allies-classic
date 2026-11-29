@@ -155,14 +155,17 @@ function resolveSBR(state: GameState, t: string, actor: Power): EngineResult {
   const shootAt = bombers.filter((b) => !fired.includes(b.id));
   if (aa && shootAt.length > 0) {
     for (const b of shootAt) fired.push(b.id);
-    const hits = rollDice(state, shootAt.length).filter((r) => r === 1).length;
+    const planes = shootAt.length;
+    const rolls = rollDice(state, planes);
+    const hits = rolls.filter((r) => r === 1).length;
     for (let i = 0; i < hits; i++) {
       const victim = shootAt.pop()!;
       bombers = bombers.filter((b) => b !== victim);
       ts.units.splice(ts.units.indexOf(victim), 1);
     }
-    if (hits) log(state, `AA fire downs ${hits} bomber(s) over ${def(t).name}.`, {
-      kind: 'combat.aa', payload: { territory: t, hits, target: 'bombers' },
+    // Logged on a miss too, with the faces — see the battle volley in runRound.
+    log(state, `AA fire over ${def(t).name}: ${planes} dice [${rolls.join(', ')}], ${hits} bomber(s) downed.`, {
+      kind: 'combat.aa', payload: { territory: t, hits, planes, rolls, target: 'bombers' },
     });
   }
   const factory = ts.units.find((u) => u.type === 'factory' && isEnemy(u.owner, actor));
@@ -213,9 +216,16 @@ function runRound(state: GameState): void {
     const planes = atk.filter(isAir).filter((p) => !fired.includes(p.id));
     if (aa && planes.length > 0) {
       for (const p of planes) fired.push(p.id);
-      let hits = rollDice(state, planes.length).filter((r) => r === 1).length;
-      if (hits) log(state, `AA fire: ${hits} attacking plane(s) downed.`, {
-        kind: 'combat.aa', payload: { territory: b.territory, hits, target: 'planes' },
+      const rolls = rollDice(state, planes.length);
+      let hits = rolls.filter((r) => r === 1).length;
+      // Log the volley even on a miss, with the faces: the gun misses five times
+      // in six, and a silent miss reads as a gun that never fired. (Live report
+      // m6k4qli0x0kxgrdx: a US bomber joined an amphibious assault on West Europe
+      // and "did not result in AA fire" — it had fired, and missed.) Rulebook
+      // p. 18: the gun rolls one die per attacking plane, hitting on a 1.
+      log(state, `AA fire over ${def(b.territory).name}: ${planes.length} dice [${rolls.join(', ')}], ${hits} plane(s) downed.`, {
+        kind: 'combat.aa',
+        payload: { territory: b.territory, hits, planes: planes.length, rolls, target: 'planes' },
       });
       // attacker chooses (spec §13.11); auto-rule: cheapest first
       const order = [...planes].sort((x, y) => UNITS[x.type].cost - UNITS[y.type].cost);

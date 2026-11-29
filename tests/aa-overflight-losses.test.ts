@@ -164,4 +164,21 @@ describe('AA at the target of an attack fires once, in the battle', () => {
     // the bomber survived the gun (it may still fall to the infantry's return fire)
     expect(casualties(s)[0].msg).toContain('germany loses 1 fighter');
   });
+
+  // Live report m6k4qli0x0kxgrdx: a bomber attacked a territory holding an AA gun
+  // and the log showed no AA fire at all. The gun had fired and missed; only hits
+  // were logged, so a miss looked like a gun that never shot.
+  it('logs the volley even when every die misses', () => {
+    let s = targetSetup();
+    const bomber = addUnit(s, 'east-europe', 'bomber', 'germany');
+    s = apply(s, { kind: 'move', unitIds: [bomber.id], path: ['east-europe', 'karelia-ssr'] }, 'germany');
+    s = apply(s, { kind: 'endPhase' }, 'germany');
+    s.rng = RNG_MISS;
+    s = apply(s, { kind: 'startBattle', territory: 'karelia-ssr' }, 'germany');
+    const aa = aaLines(s);
+    expect(aa).toHaveLength(1);
+    expect(aa[0].payload).toMatchObject({ territory: 'karelia-ssr', hits: 0, planes: 1 });
+    expect((aa[0].payload as { rolls: number[] }).rolls).toHaveLength(1);
+    expect(aa[0].msg).toContain('0 plane(s) downed');
+  });
 });
