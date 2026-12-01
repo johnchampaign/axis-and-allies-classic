@@ -676,6 +676,15 @@ export function applyRetreat(
     if (isAir(u)) { u.combatDone = true; continue; } // planes fly home in noncombat (spec §6.4)
     ts.units.splice(ts.units.indexOf(u), 1);
     terr(state, a.to).units.push(u);
+    // Troops aboard a retreating transport go with it (spec §5.2: cargo travels
+    // with its transport). They are not combatants in a sea battle, so
+    // attackers() never lists them — left behind, they sat in the enemy's sea
+    // zone and re-opened the battle forever (live report: Germany retreated
+    // from the West Med on G1 and the game locked on 2 stranded infantry).
+    for (const cid of u.cargo) {
+      const i = ts.units.findIndex((x) => x.id === cid);
+      if (i >= 0) terr(state, a.to).units.push(ts.units.splice(i, 1)[0]);
+    }
   }
   log(state, `${actor} retreats from ${def(b.territory).name}.`, {
     kind: 'combat.retreat', side: actor, payload: { territory: b.territory, to: a.to },
