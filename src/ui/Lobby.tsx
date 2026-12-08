@@ -165,6 +165,11 @@ export function Lobby() {
               Allies also win by reaching a combined production of their own.
               They start at 90 of the 147 income on the board.
             </p>
+            <p style={{ fontSize: 13, opacity: 0.8, margin: '4px 8px' }}>
+              This works against the AI too: tick the powers the AI should play
+              under "AI opponents" above, then use "Create a new game" below. The rated
+              "Play vs AI" buttons at the top always use the standard rules.
+            </p>
             <label style={{ display: 'block', margin: '4px 10px' }}>
               <span style={{ display: 'inline-block', minWidth: 130 }}>Allied win at</span>
               <select
