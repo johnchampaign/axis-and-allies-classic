@@ -5,7 +5,11 @@ import { SIDE_OF, TURN_ORDER } from './types';
 
 export function createGame(
   seed: number, ai: Power[] = [],
-  opts: { alliedEconWin?: number | null; heavyBombersBestOfTwo?: boolean } = {},
+  opts: {
+    alliedEconWin?: number | null;
+    heavyBombersBestOfTwo?: boolean;
+    axisEconVictory?: boolean;
+  } = {},
 ): GameState {
   const territories: Record<string, TerritoryState> = {};
   const neutrals: string[] = [];
@@ -51,6 +55,7 @@ export function createGame(
     winReason: null,
     alliedEconWin: opts.alliedEconWin ?? null,
     heavyBombersBestOfTwo: opts.heavyBombersBestOfTwo ?? false,
+    axisEconVictory: opts.axisEconVictory ?? true,
     log: [{ seq: 0, turn: 0, phase: 'tech', side: null, kind: 'game.start', msg: 'Game start.' }],
     ai,
   };

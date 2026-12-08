@@ -449,9 +449,12 @@ function endTurn(state: GameState, actor: Power): EngineResult {
   const next = TURN_ORDER[(idx + 1) % TURN_ORDER.length];
   if (idx === TURN_ORDER.length - 1) {
     state.round++;
-    // Axis economic victory at end of a full round (spec §11.2)
+    // Axis economic victory at end of a full round (spec §11.2). HOUSE RULE
+    // `axisEconVictory: false` switches this off and leaves the Axis the
+    // two-capital win alone; a save written before that field existed has it
+    // absent, which `?? true` reads as the standard game.
     const axisNpl = productionLevel(state, 'germany') + productionLevel(state, 'japan');
-    if (axisNpl >= 84 && !state.winner) {
+    if (axisNpl >= 84 && (state.axisEconVictory ?? true) && !state.winner) {
       state.winner = 'axis';
       state.winReason = `Axis economic victory (combined production ${axisNpl} ≥ 84)`;
       state.phase = 'gameOver';

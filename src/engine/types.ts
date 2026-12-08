@@ -153,6 +153,20 @@ export interface GameState {
    *  march on the second one. Offered for unranked games only, so standard and
    *  rated play keep the asymmetric conditions the AI is tuned against. */
   alliedEconWin?: number | null;
+  /** HOUSE RULE, on by default. The standard Axis economic victory (combined
+   *  production >= 84 at the end of a round, spec §11.2) is switched off when
+   *  this is false, leaving the Axis the two-capital military win alone — which
+   *  is a complete condition, so the game stays winnable by both sides rather
+   *  than becoming an Allied-only race. Requested in live report
+   *  xlrrvwa1v71n09h6 by a player with two dozen games against the AI: they win
+   *  on production as the Axis nearly every time and said they had taken Moscow
+   *  only "once or twice before winning on IPCs", i.e. the economic line ends
+   *  the game before the military one can ever matter. Offered for unranked
+   *  games only, so the rated ladder keeps the conditions the AI is tuned
+   *  against. Positive rather than an "off" flag so that a save written before
+   *  this existed — where the field is absent — reads as the standard game via
+   *  `?? true`, and no migration is needed. */
+  axisEconVictory?: boolean;
   /** HOUSE RULE, off by default. Heavy Bombers in Classic roll three dice and
    *  EVERY hit counts, which makes one bomber worth two hits on average and is
    *  the single strongest thing a tech roll can produce. With this on, a heavy

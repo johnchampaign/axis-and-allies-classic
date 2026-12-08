@@ -11,7 +11,11 @@ import { fail, json, makeServer, makeStore, type Env } from '../../_lib/gameServ
 interface CreateBody {
   emails?: Partial<Record<Power, string>>;
   seed?: number;
-  /** Legacy in-memory server AI powers (random legal moves, advanceAI path). */
+  /** Non-rated AI seats, driven by advanceAI. Despite the name this is NOT a
+   *  weaker opponent: advanceAI plays these seats with the same `chooseAction`
+   *  heuristic as the rated ones, falling back to a random legal action only if
+   *  the heuristic returns nothing. The difference from `ai` below is rating and
+   *  house rules, not strength. */
   aiPowers?: Power[];
   /** Framework server-driven AI seats (>=0.37): power → difficulty key. These
    *  powers become rated leaderboard opponents (`ai:axis-and-allies:<key>`); the
@@ -25,6 +29,10 @@ interface CreateBody {
    *  bomber rolls two dice and keeps the best instead of three that all hit.
    *  Omit or false for the standard game. Rejected for rated vs-AI games. */
   heavyBombersBestOfTwo?: boolean;
+  /** HOUSE RULE (live report xlrrvwa1v71n09h6): false switches OFF the standard
+   *  Axis economic victory, leaving the Axis the two-capital win. Omit or true
+   *  for the standard game. Rejected for rated vs-AI games. */
+  axisEconVictory?: boolean;
 }
 
 // Bounds for the Allied economic-victory house rule. The Allies OPEN on 90 of
@@ -114,10 +122,19 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       return json({ error: 'the heavy bomber house rule is not available in rated games vs the AI' }, 400);
     }
 
+    // Third house rule, same reasoning as the two above: switching off the Axis
+    // economic line changes which victory conditions exist at all, so the rated
+    // ladder must not see it. Only an explicit `false` turns it off — anything
+    // else, including the field being absent, is the standard game.
+    const axisEconVictory = body.axisEconVictory !== false;
+    if (!axisEconVictory && fwAiPowers.length > 0) {
+      return json({ error: 'turning off the Axis economic victory is not available in rated games vs the AI' }, 400);
+    }
+
     const result = await server.createGame({
       // state.ai records EVERY AI seat (see resolveAiSeats); framework-driven
       // powers are ALSO marked via meta.identities by createGame below.
-      initialState: createGame(seed, allAiList, { alliedEconWin, heavyBombersBestOfTwo }),
+      initialState: createGame(seed, allAiList, { alliedEconWin, heavyBombersBestOfTwo, axisEconVictory }),
       players: TURN_ORDER,
       emails: body.emails,
       ...(fwAiPowers.length ? { ai: fwAi } : {}),

@@ -16,6 +16,7 @@ export function Lobby() {
   const [alliedEconWin, setAlliedEconWin] = useState<number | null>(null);
   // Second house rule, same path and same reasoning (live report vyha1uq5azhz9ay6).
   const [heavyBombersBestOfTwo, setHeavyBombers] = useState(false);
+  const [axisEconVictory, setAxisEconVictory] = useState(true);
 
   // Best-effort games-played counter from the shared hub (framework v0.11).
   useEffect(() => {
@@ -39,7 +40,7 @@ export function Lobby() {
       const r = await fetch('/api/games', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ aiPowers, emails: cleaned, alliedEconWin, heavyBombersBestOfTwo }),
+        body: JSON.stringify({ aiPowers, emails: cleaned, alliedEconWin, heavyBombersBestOfTwo, axisEconVictory }),
       });
       const data = (await r.json()) as { gameId: string; invites: Record<Power, string>; error?: string };
       if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`);
@@ -199,6 +200,26 @@ export function Lobby() {
                 onChange={(e) => setHeavyBombers(e.target.checked)}
               />{' '}
               Heavy Bombers roll two dice and keep the best
+            </label>
+          </fieldset>
+          <fieldset style={{ border: '1px solid #456', borderRadius: 8, marginBottom: 14 }}>
+            <legend>House rule: no Axis economic victory (optional)</legend>
+            <p style={{ fontSize: 13, opacity: 0.8, margin: '4px 8px' }}>
+              In the standard game the Axis win the moment their combined
+              production reaches 84 at the end of a round, which often settles
+              the game long before anyone marches on a capital. Turn this on and
+              that condition is removed: the Axis must then win the way the
+              Allies do, by taking capitals — two of Moscow, London and
+              Washington. Production still matters, just as what buys the army
+              rather than as the finish line.
+            </p>
+            <label style={{ display: 'block', margin: '4px 10px' }}>
+              <input
+                type="checkbox"
+                checked={!axisEconVictory}
+                onChange={(e) => setAxisEconVictory(!e.target.checked)}
+              />{' '}
+              The Axis cannot win on production — capitals only
             </label>
           </fieldset>
           <fieldset style={{ border: '1px solid #456', borderRadius: 8, marginBottom: 14 }}>

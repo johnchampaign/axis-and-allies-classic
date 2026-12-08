@@ -485,10 +485,20 @@ function Header({
       <span style={{ padding: '4px 8px', borderRadius: 6, background: '#e8e4d8', color: '#111' }}>
         <b>Round {view.round + 1}</b> · {view.phase}
       </span>
-      <span title="Axis win on economics if Germany + Japan's combined income is 84 or more at the end of a round"
-        style={{ padding: '4px 8px', borderRadius: 6, background: '#26323f', color: axisIncome(view) >= 84 ? '#f88' : undefined }}>
-        Axis income {axisIncome(view)}/84
-      </span>
+      {/* With the house rule on there is no 84 line to count towards, so the
+          badge must stop promising one — showing "Axis income 71/84" when 84
+          wins nothing would be worse than showing no badge at all. */}
+      {(view.axisEconVictory ?? true) ? (
+        <span title="Axis win on economics if Germany + Japan's combined income is 84 or more at the end of a round"
+          style={{ padding: '4px 8px', borderRadius: 6, background: '#26323f', color: axisIncome(view) >= 84 ? '#f88' : undefined }}>
+          Axis income {axisIncome(view)}/84
+        </span>
+      ) : (
+        <span title="House rule: the Axis economic victory is switched off in this game — the Axis must take two Allied capitals to win. Income still buys their army."
+          style={{ padding: '4px 8px', borderRadius: 6, background: '#26323f' }}>
+          Axis income {axisIncome(view)} · no economic win
+        </span>
+      )}
       {view.alliedEconWin != null && (
         <span title={`House rule: the Allies win on economics if Russia + UK + USA's combined income is ${view.alliedEconWin} or more at the end of a round`}
           style={{ padding: '4px 8px', borderRadius: 6, background: '#26323f', color: alliedIncome(view) >= view.alliedEconWin ? '#8f8' : undefined }}>

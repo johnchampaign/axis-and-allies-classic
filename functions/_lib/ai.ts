@@ -1,5 +1,6 @@
 // Server-side AI seats (pattern from Rebellion's advanceAIAndStore): while the
-// current decider is an AI power, play random legal actions IN MEMORY, then
+// current decider is an AI power, play its moves IN MEMORY — the `chooseAction`
+// heuristic, with a random legal action only as a never-wedge fallback — then
 // persist a single snapshot. Bounded per request; the next fetch/submit
 // continues if the cap was hit, so a stalled AI self-heals.
 import { jsonCodec } from 'digital-boardgame-framework';
