@@ -47,6 +47,31 @@ const ECON_WIN = 84;
 // alone). Target preference is not the bottleneck: the games are decided by
 // round 6-9, far too early for any Allied offensive to matter. What worked was
 // defensive — see the last-defender guard in noncombat().
+// DEAD END, do not redo (2026-12-08): making the AI play the AXIS economic game
+// by changing what it attacks or how hard. Live report xlrrvwa1v71n09h6 is right
+// that nothing in here aims at the Axis 84 line — `strategicValue` was gated
+// behind `ally` and enemyEconWinLine returns null for the Axis — but fixing that
+// is NOT what the AI is missing. Three arms, 48 games each, same seeds, measured
+// with `probe-econ-denial.ts 48 all-heuristic` against the HEAD at standard@15:
+//     arm                                      outcomes        peak axis income
+//     baseline                                 43 allies 5 cap  59.4 (max 78)
+//     rank free grabs by value, not data order 41 allies 7 cap  59.4 (max 78)
+//     + income term ungated in the assault scorer 44 allies 4 cap 59.4 (max 78)
+//     + germany/japan margin 1.25 -> 1.05      43 allies 5 cap  59.6 (max 78)
+// Axis econ wins stayed 0/48 and the danger gate 1/48 in every arm. The metric
+// is not insensitive: the same probe reads 72.9 peak and 11/48 econ wins for the
+// synthetic rusher in scripts/strong-axis.ts, so it moves 13 points when Axis
+// play really changes. The grab-ranking arm was traced directly — the walkover
+// branch fires ~15x per game across BOTH sides and the new ranking changes the
+// pick in 4 of 44 cases, so it is inert by construction.
+//
+// What the data says instead: median Axis income FALLS from round 2 (57, 56, 50,
+// 50, 51, 49, 48, 44 by r8). The AI as Axis never expands, so "peak income" is
+// the opening position plus a bump, and no mid-game target-valuation or margin
+// change can move a number that is already set. The gap is the early game — the
+// opening book and holding what is taken — not target choice. Treat that as a
+// project of its own, and do not re-run these three.
+
 /** Combined production of the side opposing p (Axis income when p is Allied). */
 function enemyIncome(state: GameState, p: Power): number {
   return TURN_ORDER.filter((q) => isEnemy(q, p)).reduce((s, q) => s + productionLevel(state, q), 0);
@@ -56,7 +81,14 @@ function enemyIncome(state: GameState, p: Power): number {
  *  Axis power has nothing to fear on production unless the game was created with
  *  the Allied house rule (state.alliedEconWin, live report banrukm6f4fe129o). */
 function enemyEconWinLine(state: GameState, p: Power): number | null {
-  return SIDE_OF[p] === 'allies' ? ECON_WIN : state.alliedEconWin ?? null;
+  if (SIDE_OF[p] === 'allies') {
+    // House rule `axisEconVictory: false` removes the Axis line altogether, so
+    // there is nothing for the Allies to race and `danger` must not fire. The
+    // field is absent in saves written before it existed, where `?? true` is the
+    // standard game — so standard play is bit-identical.
+    return (state.axisEconVictory ?? true) ? ECON_WIN : null;
+  }
+  return state.alliedEconWin ?? null;
 }
 /** Strategic worth of taking `target`: the income it denies the enemy, plus a big
  *  bonus for liberating a friendly capital (restores that partner's whole economy
