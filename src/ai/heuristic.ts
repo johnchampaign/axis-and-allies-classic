@@ -848,7 +848,7 @@ function combatMove(state: GameState, p: Power): Action | null {
     let reinforcements = 0;
     for (const n of def(target).connections) {
       if (def(n).water) continue;
-      const units = sparesIn(state, p, n);
+      const units = keepGarrison(state, p, n, sparesIn(state, p, n), target);
       if (units.length > 0) {
         from.set(n, units);
         reinforcements += units.reduce((s, u) => s + Math.max(atkVal(u), 0.5), 0);
@@ -887,6 +887,54 @@ function combatMove(state: GameState, p: Power): Action | null {
     }
   }
   return null;
+}
+
+/** The assault's share of the walkover step's last-defender rule.
+ *
+ *  The walkover above refuses to pull the lone garrison out of a frontier square
+ *  for the next free grab ("the revolving door": West Europe changed hands 8
+ *  times in one uploaded game). The ASSAULT branch had no such rule — it gathered
+ *  `sparesIn` from every neighbour of the target and sent all of it — so Germany
+ *  fed its own income squares into attacks and left them at zero. Measured on the
+ *  clean build, 3 games: Germany emptied one of its own income squares for an
+ *  assault 35 times, Japan 16, Russia 44, and in 42 of those 51 Axis cases the
+ *  square was still reachable by some OTHER enemy once the target fell. The
+ *  turn-end audit (scripts/probe-axis-expansion.ts) is the other half of the
+ *  picture: 55% of Axis income square-turns end with <=1 defender and an enemy
+ *  next door, and over half of those squares are gone before the Axis plays again.
+ *
+ *  Narrow on purpose, because every previous attempt at this complaint REFUSED
+ *  something and cost decisiveness monotonically (see sparesIn and holdTheIncome):
+ *    - income squares only, never the capital (sparesIn already floors that);
+ *    - only when the attack would leave LITERALLY nothing, not to reach a floor;
+ *    - only when the square stays enemy-reachable after `target` falls — if the
+ *      target was its only threat, taking it IS the defence and we send the lot;
+ *    - we keep the unit that costs the attack least (lowest attack value), so the
+ *      price is one infantry's worth of offence, not an armour's. */
+function keepGarrison(state: GameState, p: Power, from: string, movers: Unit[],
+                      target: string): Unit[] {
+  if (movers.length === 0) return movers;
+  if (def(from).ipc <= 0 || from === CAPITAL_OF[p]) return movers;
+  const land = terr(state, from).units.filter((u) =>
+    u.owner === p && isCombat(u) && UNITS[u.type].domain === 'land');
+  const leaving = movers.filter((u) => UNITS[u.type].domain === 'land').length;
+  if (land.length - leaving > 0) return movers;
+  // Would anything still be able to walk in once `target` is ours? Enemy shipping
+  // next door counts: a coastal square with no garrison is an amphibious gift
+  // (live report sflg7syibomzgz5l, West Europe).
+  const stillExposed = def(from).connections.some((m) => {
+    if (m === target) return false;
+    if (def(m).water) {
+      return terr(state, m).units.some((u) =>
+        isEnemy(u.owner, p) && UNITS[u.type].domain === 'sea');
+    }
+    const mts = terr(state, m);
+    return mts.units.some((u) =>
+      isEnemy(u.owner, p) && isCombat(u) && UNITS[u.type].domain === 'land');
+  });
+  if (!stillExposed) return movers;
+  const keep = [...movers].sort((a, b) => atkVal(a) - atkVal(b) || defVal(b) - defVal(a))[0];
+  return movers.filter((u) => u.id !== keep.id);
 }
 
 /** Is `t` a place our aircraft would be caught without a screen? True only when

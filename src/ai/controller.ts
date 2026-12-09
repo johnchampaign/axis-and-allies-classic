@@ -171,6 +171,60 @@ const standard: PlayerController<GameState, Action, Power> = {
  *                  capped. A pressure-SIZED garrison was tried first and was
  *                  measurably worse than doing nothing; that dead end is written
  *                  up on `holdTheIncome` itself.
+ *    'standard@16' 2026-12-08, it stops feeding its own income squares into its
+ *                  attacks. The assault branch of `combatMove` gathered
+ *                  `sparesIn` from every neighbour of its target and sent all of
+ *                  it, with no last-defender rule — even though the walkover
+ *                  branch directly above it has had one since 2026-07-26 (the
+ *                  "revolving door"). So a 1-infantry garrison standing next to a
+ *                  target was used as a second wave and the square went to zero.
+ *                  This came out of asking why the AI's AXIS income FALLS from
+ *                  round 2 (live report xlrrvwa1v71n09h6, and the three inert
+ *                  target-valuation arms written up on `enemyIncome`). The answer
+ *                  was not that the Axis fails to take ground: it gains 97 IPC of
+ *                  territory per game and loses 153, and 1493 of those 2297
+ *                  losses are its OWN starting squares, while its land army grows
+ *                  49 -> 92 units. It cannot hold what it has. New harness
+ *                  `scripts/probe-axis-expansion.ts` ledgers every flip and
+ *                  audits what each power leaves behind at the end of its own
+ *                  turn: 60% of Axis income square-turns ended with <=1 defender
+ *                  and an enemy next door, and about half of those were gone
+ *                  before the Axis played again. `GARRISON_FLOOR` exists for
+ *                  exactly this and is nearly unreachable — traced over 3 games,
+ *                  Japan's floor fired 0 times in 51 chances (its capital is
+ *                  across water, so it has no land donor at all) and Germany's 14
+ *                  of 63 — while Germany emptied one of its own income squares
+ *                  for an assault 35 times, 34 of them still reachable by some
+ *                  other enemy afterwards.
+ *                  MEASURED, 48 paired games (seeds 31337+i, baseline b42d386):
+ *                      arm        income r2-8  garrison-0 sq-turns  (of those, lost)
+ *                      baseline      48.66          1815                 49%
+ *                      guard         50.70           917                 40%
+ *                  Mean Axis income over rounds 2-8, paired per seed: +2.05, 33
+ *                  seeds up / 15 down, sign test p = 0.0133. That window is the
+ *                  pre-registered statistic because nearly every game is still
+ *                  alive in both arms there, so it cannot be survivorship. The
+ *                  numbers that did NOT move, stated so nobody quotes them later:
+ *                  peak Axis income 59.4 -> 61.6 is p = 0.1755, income over
+ *                  r2-14 p = 0.1934, and IPC lost from thin squares 86.9 -> 85.2
+ *                  p = 0.1934 — the guard moves squares from zero defenders to
+ *                  one, and one still loses 45% of the time, so the remaining
+ *                  gap is the unreachable floor (Japan's sealift), not this.
+ *                  Econ wins 0/48 -> 2/48 (the first non-zero in all-heuristic)
+ *                  and the danger gate 1/48 -> 3/48, both too small to carry a
+ *                  decision on their own. Unlike every previous attempt at this
+ *                  complaint, this one did not cost decisiveness: paired
+ *                  tournament (48 games, seeds 9000+17i) round-caps 22 -> 17,
+ *                  decisive 26/48 -> 31/48, avg rounds 26.5 both, Moscow held
+ *                  47/48 -> 44/48 (the Axis is stronger). Benchmark vs random
+ *                  6W 0L both sides. Narrow on purpose, because every earlier
+ *                  REFUSAL here cost decisiveness monotonically: income squares
+ *                  only, never the capital, only when the attack would leave
+ *                  literally nothing, only when the square stays enemy-reachable
+ *                  after the target falls, and it keeps the lowest-attack unit.
+ *                  The capital-reclaim branch (step 0.0) is deliberately NOT
+ *                  guarded — retaking your own capital is existential and already
+ *                  commits at near-even odds.
  *  Retired keys stay mapped for games created before each bump. */
 export const aiControllers: Record<string, PlayerController<GameState, Action, Power>> = {
   'standard': standard,
@@ -188,4 +242,5 @@ export const aiControllers: Record<string, PlayerController<GameState, Action, P
   'standard@13': standard,
   'standard@14': standard,
   'standard@15': standard,
+  'standard@16': standard,
 };
