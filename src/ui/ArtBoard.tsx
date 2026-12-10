@@ -16,6 +16,9 @@ const VB = vassalBoard as unknown as {
   decoBoxes?: [number, number, number, number][];
 };
 const SPRITE = 84; // px on the 2816x1623 board — sized to stay legible at typical screen widths
+/** Width over height of the art map, so the page can fit the whole board on screen. */
+export const ART_BOARD_ASPECT = VB.width / VB.height;
+
 const OCEAN = '#80bae1'; // median map ocean blue — paints over the token-overflow boxes
 
 // SVG path covering a territory's whole shape (all rings) — used as an invisible

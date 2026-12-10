@@ -12,6 +12,9 @@ const GEO = geometry as unknown as {
   territories: Record<string, { center: [number, number]; polygons: [number, number][][] }>;
 };
 
+/** Width over height of the simple map, so the page can fit the whole board on screen. */
+export const BOARD_ASPECT = GEO.width / GEO.height;
+
 const WATER = new Set(Object.keys(GEO.territories).filter((t) => t.includes('sea-zone')));
 const isWater = (t: string) => WATER.has(t);
 

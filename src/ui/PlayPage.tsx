@@ -7,9 +7,9 @@ import { axisAndAlliesAdapter } from '../engine/adapter';
 import { TERRITORIES } from '../engine/data';
 import { ActionPanel, tname } from './ActionPanel';
 import { AiTurnSummary } from './AiTurnSummary';
-import { ArtBoard } from './ArtBoard';
+import { ArtBoard, ART_BOARD_ASPECT } from './ArtBoard';
 import { useArtLoaded } from './artCache';
-import { Board } from './Board';
+import { Board, BOARD_ASPECT } from './Board';
 import { claimSeat, listMyReports, makeChatClient, makeClient, savedTokens, saveTokens, stripReporterMarker, type MyReport } from './client';
 import { HoverPanel } from './HoverPanel';
 import { LoadArtModal } from './LoadArtModal';
@@ -150,7 +150,17 @@ export function PlayPage({ gameId, token: initialToken }: { gameId: string; toke
       <div style={{ flex: stacked ? '0 0 auto' : '1 1 65%', width: stacked ? '100%' : undefined, minWidth: 0 }}>
         <Header view={view} you={you} wallet={wallet} token={token} setToken={setToken} />
         <div style={{ overflow: zoom > 1 ? 'auto' : 'hidden', maxHeight: '78vh', borderRadius: 8 }}>
-          <div style={{ width: `${zoom * 100}%` }}>
+          {/* At 1× the whole board must be on screen: with the map as wide as
+              its column, a wide-but-short window made it taller than the 78vh
+              frame and the frame (which does not scroll at 1×) cut the bottom
+              off — a player missed a Japanese fleet rounding South America
+              (report hblp8bi8iy4ib2yv). Cap the width so the height fits. */}
+          <div style={{
+            width: `${zoom * 100}%`,
+            ...(zoom === 1
+              ? { maxWidth: `calc(78vh * ${useArt ? ART_BOARD_ASPECT : BOARD_ASPECT})`, margin: '0 auto' }
+              : {}),
+          }}>
             {useArt ? (
               <ArtBoard state={view} selected={selected} onClickTerritory={clickTerritory} onHoverTerritory={setHovered} />
             ) : (
