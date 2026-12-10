@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGame, ChatPanel, UpdateBanner, useIdentity, SignInBar, consumeSeatsFromLocation } from 'digital-boardgame-framework/client';
-import { subscribeMoves } from './realtime';
 import type { RankedInfo } from 'digital-boardgame-framework/client';
 import type { Action, GameState, LogEntry, Power, Unit } from '../engine/types';
 import { TURN_ORDER } from '../engine/types';
@@ -65,9 +64,10 @@ export function PlayPage({ gameId, token: initialToken }: { gameId: string; toke
   const idTokRef = useRef<string | undefined>(undefined);
   idTokRef.current = identity?.token;
   const client = useMemo(() => makeClient(gameId, token, () => idTokRef.current), [gameId, token]);
-  // realtime push drives updates; polling drops to useGame's 30 s fallback
-  const subscribe = useMemo(() => subscribeMoves(gameId), [gameId]);
-  const game = useGame<GameState, Action>(client, { subscribe });
+  // Polls every 10 s (useGame's default). The Supabase Realtime push this used
+  // to subscribe to went away when the games' database moved to the Linode
+  // (2026-12-09); with it gone, waiting on it meant 30 s fallback polls.
+  const game = useGame<GameState, Action>(client);
   // Holding several powers: follow whoever must act now (the power whose turn
   // it is, or a defender choosing casualties), so nobody has to switch by hand.
   useEffect(() => {
